@@ -54,13 +54,23 @@ example (h : Injective f) : f ⁻¹' (f '' s) ⊆ s := by
 
 
 example : f '' (f ⁻¹' u) ⊆ u := by
-  sorry
+  intro g k
+  simp at k
+  rcases k with ⟨x, fxu, fxg⟩
+  rwa [fxg] at fxu
 
 example (h : Surjective f) : u ⊆ f '' (f ⁻¹' u) := by
   sorry
 
 example (h : s ⊆ t) : f '' s ⊆ f '' t := by
-  sorry
+  intro x g
+  simp at g;simp
+  rcases g with ⟨x₁,x₁s,fx₁⟩
+  use x₁
+  constructor
+  · rw [subset_def] at h
+    exact h x₁ x₁s
+  exact fx₁
 
 example (h : u ⊆ v) : f ⁻¹' u ⊆ f ⁻¹' v := by
   sorry
@@ -69,7 +79,13 @@ example : f ⁻¹' (u ∪ v) = f ⁻¹' u ∪ f ⁻¹' v := by
   sorry
 
 example : f '' (s ∩ t) ⊆ f '' s ∩ f '' t := by
-  sorry
+  intro x g
+  simp at g
+  rcases g with ⟨x₁,⟨x₁s,x₁t⟩,fx₁⟩
+  simp
+  constructor
+  · use x₁
+  use x₁
 
 example (h : Injective f) : f '' s ∩ f '' t ⊆ f '' (s ∩ t) := by
   sorry
@@ -78,7 +94,9 @@ example : f '' s \ f '' t ⊆ f '' (s \ t) := by
   sorry
 
 example : f ⁻¹' u \ f ⁻¹' v ⊆ f ⁻¹' (u \ v) := by
-  sorry
+  intro x g
+  simpa using g
+
 
 example : f '' s ∩ v = f '' (s ∩ f ⁻¹' v) := by
   sorry
@@ -87,7 +105,15 @@ example : f '' (s ∩ f ⁻¹' u) ⊆ f '' s ∩ u := by
   sorry
 
 example : s ∩ f ⁻¹' u ⊆ f ⁻¹' (f '' s ∩ u) := by
-  sorry
+  intro x g
+  simp; simp at g
+  constructor
+  · use x
+    constructor
+    · exact g.1
+    rfl
+  exact g.2
+
 
 example : s ∪ f ⁻¹' u ⊆ f ⁻¹' (f '' s ∪ u) := by
   sorry
@@ -95,19 +121,44 @@ example : s ∪ f ⁻¹' u ⊆ f ⁻¹' (f '' s ∪ u) := by
 variable {I : Type*} (A : I → Set α) (B : I → Set β)
 
 example : (f '' ⋃ i, A i) = ⋃ i, f '' A i := by
-  sorry
+  ext x
+  simp
+  constructor
+  · intro z
+    rcases z with ⟨ x₁, ⟨i,x₁A⟩,fx₁⟩
+    use i
+    use x₁
+  intro z
+  rcases z with ⟨i, x₁,x₁A,fx₁⟩
+  use x₁
+  constructor
+  · use i
+  exact fx₁
 
 example : (f '' ⋂ i, A i) ⊆ ⋂ i, f '' A i := by
   sorry
 
 example (i : I) (injf : Injective f) : (⋂ i, f '' A i) ⊆ f '' ⋂ i, A i := by
-  sorry
+  intro x h
+  simp; simp at h
+  rcases h i with ⟨ x1,⟨x1A,fx1⟩⟩
+  use x1
+  constructor
+  · intro j
+    rcases h j with ⟨ x2,⟨x2A,fx2⟩⟩
+    rw [← fx2] at fx1
+    have x1eqx2 : x1=x2 := injf fx1
+    rw [x1eqx2]
+    exact x2A
+  exact fx1
+
 
 example : (f ⁻¹' ⋃ i, B i) = ⋃ i, f ⁻¹' B i := by
   sorry
 
 example : (f ⁻¹' ⋂ i, B i) = ⋂ i, f ⁻¹' B i := by
-  sorry
+  ext x
+  simp
 
 example : InjOn f s ↔ ∀ x₁ ∈ s, ∀ x₂ ∈ s, f x₁ = f x₂ → x₁ = x₂ :=
   Iff.refl _
@@ -135,16 +186,47 @@ example : range exp = { y | y > 0 } := by
   rw [exp_log ypos]
 
 example : InjOn sqrt { x | x ≥ 0 } := by
-  sorry
+  intro x xpos y ypos e
+  have xx : √y * √y = √x * √x := by rw [e]
+  rw [mul_self_sqrt xpos, mul_self_sqrt ypos] at xx
+  exact xx.symm
+
+
 
 example : InjOn (fun x ↦ x ^ 2) { x : ℝ | x ≥ 0 } := by
-  sorry
+  intro x xpos y ypos e
+  simp at e
+  apply congrArg sqrt at e
+  rwa [Real.sqrt_sq xpos, Real.sqrt_sq ypos] at e
+
 
 example : sqrt '' { x | x ≥ 0 } = { y | y ≥ 0 } := by
-  sorry
+  ext x
+  constructor
+  · intro k
+    simp at k
+    rcases k with ⟨x1,x1pos,sqrx1⟩
+    rw [← sqrx1]
+    apply sqrt_nonneg x1
+  intro k
+  simp
+  use x^2
+  constructor
+  · exact sq_nonneg x
+  apply sqrt_sq k
+
 
 example : (range fun x ↦ x ^ 2) = { y : ℝ | y ≥ 0 } := by
-  sorry
+  ext x
+  simp
+  constructor
+  · intro k
+    rcases k with ⟨y, y2x⟩
+    rw [← y2x]
+    exact sq_nonneg y
+  intro k
+  use √x
+  apply sq_sqrt k
 
 end
 
@@ -175,8 +257,23 @@ variable (f : α → β)
 
 open Function
 
-example : Injective f ↔ LeftInverse (inverse f) f :=
-  sorry
+example : Injective f ↔ LeftInverse (inverse f) f := by
+  constructor
+  · intro injf
+    rw [Injective] at injf
+    rw [LeftInverse]
+    intro x
+    have g : ∃ x_1, f x_1 = f x := by
+      use x
+    have j : f (inverse f (f x)) = f x := inverse_spec (f x) g
+    exact injf j
+  intro lif
+
+  rw [Injective]
+  intro a₁ a₂ fa12
+  have gfa12 : inverse f (f a₁) = inverse f (f a₂) := (congrArg (inverse f) fa12)
+  rwa [ lif a₁, lif a₂] at gfa12
+
 
 example : Surjective f ↔ RightInverse (inverse f) f :=
   sorry
